@@ -4,7 +4,7 @@
 //  مثال: photo: 'https://drive.google.com/file/d/XXXXXXXX/view?usp=sharing'
 // ============================================================
 export const SUPERVISOR = 'د. محمد مسعد جاد علي، أستاذ المقرر';
-export const SUPERVISOR_INFO = { name: 'د. محمد مسعد جاد علي', role: 'أستاذ المقرر', photo: '' };
+export const SUPERVISOR_INFO = { name: 'د. محمد مسعد جاد علي', role: 'أستاذ المقرر', photo: 'https://drive.google.com/file/d/13mn-yBqaO2tp7iTVA0BBiBHx0sUcU8QZ/view?usp=drive_link' };
 export const TEAM = [
   { name: 'عبدالرحمن حسن سعيد حسن', role: 'قائد الفريق ', photo: 'https://drive.google.com/file/d/1Q8cTDX-UYYLkQPWJn0GFxEKIz5KvaKg2/view?usp=drive_link' },
   { name: 'شيماء ربيعي أحمد', role: 'محلل نظم (1)', photo: 'https://drive.google.com/file/d/16e8ZBw1EGTWqV0ELbreYgsGct47WHv4w/view?usp=drive_link' },
