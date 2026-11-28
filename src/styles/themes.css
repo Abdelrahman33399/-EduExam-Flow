@@ -1,0 +1,64 @@
+/* ===== الثيمات: 4 اتجاهات × (فاتح / داكن). الاختلاف في الألوان والحواف والظلال فقط ===== */
+:root {
+  --font-heading: 'Almarai', 'IBM Plex Sans Arabic', sans-serif;
+  --font-body: 'IBM Plex Sans Arabic', sans-serif;
+  --fs-h1: 32px; --lh-h1: 44px;
+  --fs-h2: 22px; --lh-h2: 34px;
+  --fs-body: 15px; --lh-body: 26px;
+  --fs-label: 13px; --lh-label: 20px;
+  --fs-btn: 15px;
+  --space: 4px;
+  --tap: 44px; /* أقل مساحة لمس مريحة */
+}
+
+/* ---------- رصين ---------- */
+[data-theme='raseen'][data-mode='light'] {
+  --primary: #16283f; --on-primary: #ffffff; --accent: #a9822f; --bg: #f6f4ef; --surface: #ffffff; --surface-2: #f1eee7;
+  --text: #1a2330; --text-soft: #5d6673; --border: #ddd8cc; --success: #2c7a57; --warning: #a9701c; --danger: #9e3232;
+  --danger-bg: #f5e6e6;
+}
+[data-theme='raseen'][data-mode='dark'] {
+  --primary: #8fb2d6; --on-primary: #0d1520; --accent: #c9a75f; --bg: #0d1520; --surface: #16202d; --surface-2: #1c2a3a;
+  --text: #e9eef4; --text-soft: #a2afbe; --border: #2a384a; --success: #5fbe93; --warning: #d9a659; --danger: #e08a87;
+  --danger-bg: #2f2328;
+}
+[data-theme='raseen'] { --radius: 6px; --radius-sm: 4px; --shadow: 0 1px 2px rgb(0 0 0 / 0.1); --border-w: 1px; }
+
+/* ---------- صفاء (الافتراضي) ---------- */
+[data-theme='safaa'][data-mode='light'] {
+  --primary: #0e6e60; --on-primary: #ffffff; --accent: #1f9c86; --bg: #f2f6f6; --surface: #ffffff; --surface-2: #e8f0ef;
+  --text: #12201e; --text-soft: #51625f; --border: #d4e0de; --success: #17805a; --warning: #a97a18; --danger: #a63e3a;
+  --danger-bg: #f6e7e6;
+}
+[data-theme='safaa'][data-mode='dark'] {
+  --primary: #57c6af; --on-primary: #0a1513; --accent: #7fd9c6; --bg: #0a1513; --surface: #12201e; --surface-2: #19302c;
+  --text: #e7f2ef; --text-soft: #9db4af; --border: #25403b; --success: #4fc393; --warning: #d6a94f; --danger: #e58c86;
+  --danger-bg: #2e2423;
+}
+[data-theme='safaa'] { --radius: 14px; --radius-sm: 10px; --shadow: 0 4px 14px rgb(14 110 96 / 0.08); --border-w: 1px; }
+
+/* ---------- حِس ---------- */
+[data-theme='hiss'][data-mode='light'] {
+  --primary: #4438ca; --on-primary: #ffffff; --accent: #e9a227; --bg: #f5f5fd; --surface: #ffffff; --surface-2: #ecebfa;
+  --text: #191630; --text-soft: #5b5877; --border: #deddf3; --success: #12825a; --warning: #b47a0f; --danger: #be3b2f;
+  --danger-bg: #f8e7e6;
+}
+[data-theme='hiss'][data-mode='dark'] {
+  --primary: #9c93ff; --on-primary: #0f0e20; --accent: #ffc46b; --bg: #0f0e20; --surface: #191734; --surface-2: #221f44;
+  --text: #ecebf8; --text-soft: #a9a7c8; --border: #2f2c58; --success: #4cc594; --warning: #f0be6a; --danger: #f0908a;
+  --danger-bg: #331f2e;
+}
+[data-theme='hiss'] { --radius: 18px; --radius-sm: 12px; --shadow: 0 8px 24px rgb(68 56 202 / 0.12); --border-w: 0px; }
+
+/* ---------- وهج ---------- */
+[data-theme='wahaj'][data-mode='light'] {
+  --primary: #c2570c; --on-primary: #ffffff; --accent: #17606f; --bg: #fff8f1; --surface: #ffffff; --surface-2: #fdeee0;
+  --text: #2b1a10; --text-soft: #75594a; --border: #f0dccb; --success: #2f7d52; --warning: #a87a0a; --danger: #c62828;
+  --danger-bg: #fbe6e4;
+}
+[data-theme='wahaj'][data-mode='dark'] {
+  --primary: #ff8a3d; --on-primary: #1a120c; --accent: #5cc0d3; --bg: #1a120c; --surface: #261a12; --surface-2: #33231a;
+  --text: #fbefe3; --text-soft: #c9ac98; --border: #46301f; --success: #6ccb8f; --warning: #e5b454; --danger: #ff7b72;
+  --danger-bg: #3b2321;
+}
+[data-theme='wahaj'] { --radius: 10px; --radius-sm: 8px; --shadow: 0 3px 12px rgb(194 87 12 / 0.12); --border-w: 1px; }

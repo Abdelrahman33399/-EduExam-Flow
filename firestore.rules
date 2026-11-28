@@ -1,0 +1,229 @@
+rules_version = '2';
+
+// ===================================================================
+//  قواعد الأمان | Firestore Security Rules  (EduExam Flow)
+// ===================================================================
+//  الدخول بـ Firebase Anonymous Auth، والدور بيتحدد من وثيقة users/{uid}.
+//
+//  الطالب (role = student):
+//    - يقرأ وثيقة المقرر (الحالة العامة للجنة: الدور الحالي والقادم والتقدم).
+//    - يقرأ بياناته هو بس في كشف المقرر (رقمه ودوره ومجموعته وحضوره).
+//    - لا يكتب أي بيانات في الكشوف أو الدرجات، ولا يقرأ درجات أحد.
+//
+//  الدكتور / المعيد (role = staff، staffRole = doctor أو ta):
+//    - قراءة وكتابة وتعديل كشف مقرره هو فقط (الطلاب، الحضور، النداء).
+//    - قراءة وكتابة الدرجات لمقرره فقط.
+//    - تعديل إعدادات المقرر (العنوان، الدرجة العظمى، حالة اللجنة).
+//    - لا يصل لأي مقرر تاني.
+//
+//  المعيد (ta): نفس صلاحيات الدكتور على مقرره (حضور، نداء، درجات، كشف)، لكن مبيضيفش ولا بيحذف
+//    معيدين ومبيشوفش قائمتهم، ومبيغيرش كلمة سر الدكتور (كلمة سر الدكتور hash في القواعد دي نفسها).
+//    المعيد بيدخل برمز يحدده الدكتور وقت الإضافة، مخزن كـhash بس في assistants.
+//
+//  أي زائر: يقدر يقرأ/يكتب تفضيلاته (الثيم) في prefs/{uid} فقط.
+//
+//  دخول الدكتور/المعيد: الاسم + المقرر + كلمة سر المقرر. مفيش سيرفر، فالتحقق بيتم هنا في
+//  القواعد: الواجهة بتبعت SHA-256 لكلمة السر، والقواعد بتقارنه بالقيمة المخزنة في
+//  courseHashes (الملف ده مش بيوصل للطلبة). كلمة السر نفسها مبتتخزنش في أي مكان.
+//  الطالب مش بيقرا أي كود أو كلمة سر: مفيش collection فيها أسرار، ووثيقة users مقروءة لصاحبها بس.
+// ===================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- دوال مساعدة ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profilePath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function hasProfile() {
+      return signedIn() && exists(profilePath());
+    }
+
+    function me() {
+      return get(profilePath()).data;
+    }
+
+    // الدكتور نفسه (مش المعيد): هو بس اللي يدير المعيدين
+    function isDoctorOf(code) {
+      return hasProfile() && me().role == 'staff' && me().staffRole == 'doctor' && me().courseCode == code;
+    }
+
+    // دكتور أو معيد مسجل على مقرر معين (نفس صلاحيات الحضور والدرجات)
+    function isStaffOf(code) {
+      return hasProfile() && me().role == 'staff' && me().courseCode == code;
+    }
+
+    function isStaff() {
+      return hasProfile() && me().role == 'staff';
+    }
+
+    // طالب اسمه موجود في كشف مقرر معين (عن طريق فهرس seats)
+    function isStudentOf(code) {
+      return hasProfile()
+        && me().role == 'student'
+        && exists(/databases/$(database)/documents/seats/$(me().seatNo))
+        && code in get(/databases/$(database)/documents/seats/$(me().seatNo)).data.courseCodes;
+    }
+
+    function defaultSeats() {
+      return {
+        '13291': 'عبدالرحمن حسن سعيد حسن مصطفى',
+        '13268': 'شيماء ربيعى احمد عمرو جمعه',
+        '13260': 'شهد محمد كمال محمد امام سيد احمد',
+        '13285': 'عبدالرحمن ابراهيم ربيع الشافعى',
+        '13317': 'على منتصر مخيمر فرحات رجب',
+        '13323': 'عمر محمد السيد سيد احمد هلال',
+        '13372': 'محمد احمد محمد احمد حسانين',
+        '13294': 'عبدالرحمن سمير فهمى يوسف راضى',
+        '13279': 'عبد الرحمن احمد مصطفى شحاته',
+        'مقاصة_سعاد_محمد_احمد': 'سعاد محمد أحمد',
+      };
+    }
+
+    // كلمات سر الدكاترة: SHA-256 لـ «eduexam:<معرّف المقرر>:<كلمة السر>» (بدون شرطات وبحروف كبيرة).
+    // لتغيير كلمة سر: node scripts/hash-password.mjs <معرّف المقرر> <كلمة السر> والصق الناتج هنا ثم Publish.
+    function courseHashes() {
+      return {
+        'course-01': 'd0e3f45c912295a321d1802cb7cd8681c191d5355ab575463820b5e399bf67ab',
+        'course-02': '41ee44fd12645fb1c122732ad2629a85d6812f55ba2c618b3cc0c03077166254',
+        'course-03': 'c6f95553d4353a9f3d6f6ace7b32dbdd85015dfd6c52c26c58402c64f899c1c2',
+        'course-04': '41b352e27612c39cab5246ff4ef46f0ed9e22656684c56faf8bd4923cadd5b31',
+        'course-05': '178605cd983c81e2e3c9195de3f02a7a45c76f7d256ff78efc0be8e79004be82',
+        'course-06': 'b77d2245f474874bc9ca7c98898506b4096460c339495699a954145935ce9339',
+        'course-07': 'dc43c0f6f885eb5e2276ac25a0297ed0f0e267d98a6d24aeb58dbcdd233cf981',
+        'course-08': '4a94eb973be8666b55ac55822910b504a486c1ff4badc11c8334118a73d19fdf',
+        'course-09': '668e3b2228c6a2b56716dcaa5afa50808ce61207032192358f2efe4205632cce',
+        'course-10': '5142524f868bce964b5e3cfc1a74521298e74a00fe8fd57976f668110d00e65f',
+      };
+    }
+
+    // ---------- الملف الشخصي (الدور) ----------
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+
+      allow create: if signedIn() && request.auth.uid == uid && (
+        // طالب: لازم رقم الجلوس موجود في الفهرس والاسم مطابق لاسم الكشف
+        (
+          request.resource.data.role == 'student'
+          && request.resource.data.keys().hasOnly(['role', 'name', 'seatNo', 'createdAt'])
+          && exists(/databases/$(database)/documents/seats/$(request.resource.data.seatNo))
+          && get(/databases/$(database)/documents/seats/$(request.resource.data.seatNo)).data.name == request.resource.data.name
+        )
+        ||
+        // دكتور المقرر: كلمة سر المقرر صح (الـhash اللي الواجهة بتحسبه = hash في courseHashes)
+        (
+          request.resource.data.role == 'staff'
+          && request.resource.data.staffRole == 'doctor'
+          && request.resource.data.keys().hasOnly(['role', 'staffRole', 'name', 'courseCode', 'proof', 'createdAt'])
+          && request.resource.data.courseCode in courseHashes()
+          && request.resource.data.proof == courseHashes()[request.resource.data.courseCode]
+          && (
+            exists(/databases/$(database)/documents/courses/$(request.resource.data.courseCode))
+            || existsAfter(/databases/$(database)/documents/courses/$(request.resource.data.courseCode))
+          )
+        )
+        ||
+        // معيد: الدكتور سجّله في courses/{المقرر}/assistants، والواجهة بتبعت hash رمز المعيد
+        // والقواعد بتقارنه بالمخزن (الـassistants مش مقروءة لأي حد غير الدكتور، فالطلبة مش بيوصلوا لها)
+        (
+          request.resource.data.role == 'staff'
+          && request.resource.data.staffRole == 'ta'
+          && request.resource.data.keys().hasOnly(['role', 'staffRole', 'name', 'courseCode', 'taKey', 'proof', 'createdAt'])
+          && exists(/databases/$(database)/documents/courses/$(request.resource.data.courseCode))
+          && exists(/databases/$(database)/documents/courses/$(request.resource.data.courseCode)/assistants/$(request.resource.data.taKey))
+          && request.resource.data.proof == get(/databases/$(database)/documents/courses/$(request.resource.data.courseCode)/assistants/$(request.resource.data.taKey)).data.passHash
+        )
+      );
+
+      // الدور واللي مرتبط بيه مينفعش يتغير بعد الإنشاء
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid == uid; // تسجيل الخروج
+    }
+
+    // ---------- تفضيلات الثيم (لأي زائر على جهازه) ----------
+    match /prefs/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['theme', 'mode', 'updatedAt']);
+    }
+
+    // ---------- فهرس أرقام الجلوس (للتحقق عند دخول الطالب) ----------
+    // get فقط (مفيش list)، فمحدش يقدر يسحب كل الأسماء مرة واحدة.
+    match /seats/{seatNo} {
+      allow get: if signedIn();
+      allow create: if isStaff() && me().courseCode in request.resource.data.courseCodes;
+      // تسجيل الطلبة الافتراضيين (أعضاء الفريق) من أول تشغيل: بالاسم المطابق للقائمة الثابتة فوق بس
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'courseCodes'])
+        && request.resource.data.courseCodes.size() == 0
+        && request.resource.data.name == defaultSeats()[seatNo];
+      // تعديل: الاسم ثابت. الدكتور/المعيد يقدر يضيف مقرره، أو يشيل مقرره هو بس (عند حذف طالب من كشفه).
+      allow update: if isStaff()
+        && request.resource.data.name == resource.data.name
+        && (
+          (
+            me().courseCode in request.resource.data.courseCodes
+            && request.resource.data.courseCodes.hasAll(resource.data.courseCodes)
+          )
+          ||
+          (
+            resource.data.courseCodes.hasAll(request.resource.data.courseCodes)
+            && request.resource.data.courseCodes.hasAll(resource.data.courseCodes.removeAll([me().courseCode]))
+          )
+        );
+      allow delete: if false;
+    }
+
+    // ---------- المقررات ----------
+    match /courses/{code} {
+      // get فقط لأي مستخدم داخل (ضروري لتحقق دخول الدكتور وعرض لجنة الطالب)
+      allow get: if signedIn();
+      // المقرر بيتسجل أول مرة يدخل دكتور بكلمة السر الصح (بروفايله بيتكتب في نفس الدفعة)
+      allow create: if signedIn()
+        && code in courseHashes()
+        && request.resource.data.code == code
+        && request.resource.data.ownerUid == request.auth.uid
+        && getAfter(profilePath()).data.role == 'staff'
+        && getAfter(profilePath()).data.courseCode == code;
+      allow update: if isStaffOf(code)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.code == code;
+      allow delete: if false;
+
+      // كشف الطلاب والحضور والدور
+      match /students/{seatNo} {
+        // الطالب يقرأ سجله هو بس (بنفس رقم جلوسه) في أي مقرر، حتى يعرف هل هو مسجل فيه ولا لأ. مفيش list فمحدش يقرأ الكشف.
+        allow read: if isStaffOf(code) || (hasProfile() && me().role == 'student' && me().seatNo == seatNo);
+        allow create, update: if isStaffOf(code);
+        // الحذف (طالب واحد أو الكشف كله): دكتور أو معيد المقرر ده بس. الطالب والزائر مينفعش.
+        allow delete: if isStaffOf(code);
+      }
+
+      // المعيدين: الدكتور بس يضيف ويحذف ويغير الرمز. الطالب والمعيد مش بيقروها (فيها hash الرمز)
+      match /assistants/{taKey} {
+        allow read: if isDoctorOf(code);
+        allow create, update: if isDoctorOf(code)
+          && request.resource.data.keys().hasOnly(['name', 'passHash', 'createdAt'])
+          && request.resource.data.passHash is string
+          && request.resource.data.passHash.size() == 64;
+        allow delete: if isDoctorOf(code);
+      }
+
+      // الدرجات: للدكتور/المعيد بس
+      match /grades/{seatNo} {
+        allow read, create, update: if isStaffOf(code);
+        allow delete: if isStaffOf(code); // بتتحذف مع الطالب
+      }
+    }
+
+    // أي مسار تاني ممنوع
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
